@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { listarCampanhasPublicas, checkoutDisponivel } from "@/lib/doacoes/servidor";
+import { obterPixCaixaPublico } from "@/lib/doacoes/pixCaixaServidor";
+import PixCaixa from "./PixCaixa";
 import DoacoesExperiencia from "./DoacoesExperiencia";
 import styles from "./doe.module.css";
 
@@ -12,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function DoePage() {
-  const campanhas = await listarCampanhasPublicas();
+  const [campanhas, pix] = await Promise.all([listarCampanhasPublicas(), obterPixCaixaPublico()]);
   return (
     <div className={styles.page}>
       <section className={styles.hero} aria-labelledby="doe-titulo">
@@ -26,6 +28,7 @@ export default async function DoePage() {
           </div>
         </div>
       </section>
+      <PixCaixa pix={pix} />
       <DoacoesExperiencia campanhas={campanhas} habilitadas={checkoutDisponivel()} />
     </div>
   );
