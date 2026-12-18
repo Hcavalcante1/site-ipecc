@@ -1,3 +1,5 @@
+import Link from "next/link";
+import styles from "./doe/doe.module.css";
 import type { Metadata } from "next";
 import ApresentacaoLanding from "@/components/public/ApresentacaoLanding";
 import { LANDING_CHAMADA } from "@/lib/landing/content";
@@ -52,5 +54,15 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  return <ApresentacaoLanding />;
+  return <>
+    <ApresentacaoLanding />
+    <section className={styles.homeCall}>
+      <div>
+        <p className={styles.kicker}>Apoie o IPECC</p>
+        <h2>Faça parte das nossas ações</h2>
+        <p>Conheça as causas e escolha como contribuir.</p>
+      </div>
+      <Link className={styles.primary} href="/doe">Conhecer doações <span aria-hidden>→</span></Link>
+    </section>
+  </>;
 }

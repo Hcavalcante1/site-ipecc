@@ -1,3 +1,6 @@
+"use client";
+
+import { useAdminEscopoCliente } from "@/lib/auth/useAdminEscopoCliente";
 import {
   AdminHubNavCard,
   AdminPaginasHubLayout,
@@ -6,6 +9,7 @@ import { adminCanonicalRoutes } from "@/lib/admin/canonicalAdminRoutes";
 
 export default function AdminPaginas() {
   const inicio = adminCanonicalRoutes.inicio;
+  const escopo = useAdminEscopoCliente();
 
   return (
     <AdminPaginasHubLayout
@@ -55,6 +59,7 @@ export default function AdminPaginas() {
       <h2 className="admin-h2 spaced">Páginas internas</h2>
 
       <div className="admin-grid">
+        {escopo.mestre && <AdminHubNavCard titulo="Doações" descricao="Campanhas, contribuições, comprovantes e contatos." href="/admin/doacoes" />}
         <AdminHubNavCard
           titulo="Quem Somos"
           descricao="Textos institucionais, atuação, missão, visão e valores. Aparece em /quem-somos."

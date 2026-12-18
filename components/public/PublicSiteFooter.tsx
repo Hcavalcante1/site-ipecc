@@ -9,6 +9,7 @@ const FOOTER_LINKS = [
   { href: "/propostas", label: "Propostas" },
   { href: "/transparencia", label: "Transparência" },
   { href: "/contato", label: "Contato" },
+  { href: "/doe", label: "Faça uma doação" },
 ] as const;
 
 export default function PublicSiteFooter() {
