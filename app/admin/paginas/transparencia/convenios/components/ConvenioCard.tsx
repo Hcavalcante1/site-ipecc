@@ -1,3 +1,4 @@
+import { statusConvenioExibido } from "@/lib/transparencia/statusConvenio";
 import type { CSSProperties } from "react";
 import classes from "../page.module.css";
 import type { Convenio } from "../types";
@@ -165,6 +166,9 @@ export default function ConvenioCard({
 
         <div style={styles.fieldWrap}>
           <label style={styles.label}>Status</label>
+          {statusConvenioExibido(item) !== item.status && (
+            <small>Na página pública, a situação será “Encerrado” enquanto a vigência estiver vencida.</small>
+          )}
           <AdminSelect className={classes.select} value={item.status ?? ""} onChange={(e) => updateConvenio(index, "status", e.target.value)}>
             {STATUS_CONVENIO_OPTIONS.map((opcao) => (
               <option key={opcao || "vazio"} value={opcao}>
