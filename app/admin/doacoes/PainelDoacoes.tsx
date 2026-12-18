@@ -8,7 +8,7 @@ import styles from "./painel.module.css";
 type Pagamento = { id: string; valor_centavos: number; status: string; aprovado_em: string | null; ipecc_doacao_intencoes: { campanha_id: string; frequencia: string; email: string } | null };
 type Contato = { id: string; tipo: string; nome: string; email: string; mensagem: string; atendido: boolean; created_at: string };
 type Recorrencia = { id: string; campanha_id: string; status: string; created_at: string };
-type Dados = { campanhas: Campanha[]; totais: { campanha_id: string; total_centavos: number }[]; pagamentos: Pagamento[]; contatos: Contato[]; recorrencias: Recorrencia[]; habilitadas: boolean };
+type Dados = { campanhas: Campanha[]; totais: { campanha_id: string; total_centavos: number }[]; pagamentos: Pagamento[]; contatos: Contato[]; recorrencias: Recorrencia[]; habilitadas: boolean; pix: { chave: string; ativo: boolean; confirmado_em: string | null } };
 
 const nova = (): Campanha => ({
   id: "", titulo: "", descricao: "", imagem: IMAGENS_DOACOES[0], meta_centavos: null,
@@ -31,6 +31,7 @@ export default function PainelDoacoes() {
   const [custo, setCusto] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pixConfirmado, setPixConfirmado] = useState(false);
 
   const carregar = useCallback(async () => {
     try {
@@ -99,6 +100,15 @@ export default function PainelDoacoes() {
         <div><small>Campanhas publicadas</small><strong>{dados.campanhas.filter((c) => c.publicada).length}</strong></div>
         <div><small>Recebimentos online</small><strong>{dados.habilitadas ? "Habilitados" : "Em configuração"}</strong></div>
       </div>
+      <section className={styles.form} aria-label="Pix CAIXA">
+        <h2>Pix CAIXA</h2>
+        <p>Chave CNPJ 05.965.225/0001-04 · {dados.pix.ativo ? "Ativo na página pública" : "Aguardando ativação"}</p>
+        <small>Cadastre a chave na CAIXA e confira se ela aponta para a conta do IPECC antes de ativar. O recebimento é conferido pelo extrato.</small>
+        {dados.pix.ativo ? <button disabled={busy} onClick={() => { setPixConfirmado(false); void salvar({ acao: "pix_caixa", ativo: false }); }}>Desativar Pix</button> : <>
+          <label className={styles.check}><input type="checkbox" checked={pixConfirmado} onChange={(e) => setPixConfirmado(e.target.checked)} /> Confirmo que a chave foi cadastrada na CAIXA e pertence ao IPECC.</label>
+          <button disabled={busy || !pixConfirmado} onClick={() => { void salvar({ acao: "pix_caixa", ativo: true, confirmado: pixConfirmado }); }}>Ativar Pix na página pública</button>
+        </>}
+      </section>
       <nav className={styles.tabs} aria-label="Seções de doações">
         {([["campanhas","Campanhas"],["pagamentos","Pagamentos"],["recorrencias","Mensalidades"],["contatos","Contatos"]] as const).map(([id, label]) =>
           <button key={id} aria-pressed={aba === id} onClick={() => { setAba(id); setEdit(null); setMsg(""); }}>{label}</button>)}
