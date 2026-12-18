@@ -14,7 +14,8 @@ export type AdminNavIconName =
   | "logs"
   | "processos"
   | "acessos"
-  | "transparencia";
+  | "transparencia"
+  | "doacoes";
 
 type AdminNavIconProps = {
   name: AdminNavIconName;
@@ -24,6 +25,9 @@ type AdminNavIconProps = {
 
 /** Ícones de linha no estilo do menu Prometheus (ProductIcon). */
 const PATHS: Record<AdminNavIconName, ReactElement> = {
+  doacoes: (
+    <path d="M20.8 8.6c0 4.2-5.1 7.9-8.8 10.4C8.3 16.5 3.2 12.8 3.2 8.6A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.8 1.8Z" />
+  ),
   dashboard: (
     <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z" />
   ),

@@ -46,6 +46,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [modulos, setModulos] = useState<AdminModulo[]>([]);
   const [userEmail, setUserEmail] = useState("");
+  const [mestre, setMestre] = useState(false);
 
   const [avisoSemEscopo, setAvisoSemEscopo] = useState(false);
 
@@ -83,6 +84,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       mestre?: boolean;
     }) {
       if (!mounted) return;
+      setMestre(Boolean(json.mestre));
       if (json.mestre) {
         setModulos([...MODULOS_MESTRE]);
         setAvisoSemEscopo(false);
@@ -100,6 +102,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
     async function checkAuth() {
       setChecking(true);
+      setMestre(false);
       try {
         // Verifica a sessão Supabase diretamente — não depende de flags de
         // localStorage/sessionStorage que disparam incorretamente em navegações
@@ -150,6 +153,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               return;
             }
             if (mounted) {
+              setMestre(true);
               setModulos([...MODULOS_MESTRE]);
               setAvisoSemEscopo(false);
             }
@@ -315,7 +319,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               </Link>
             )}
 
-            {mostraOperacao && <div className="admin-nav-section-title">Operacao</div>}
+            {(mostraOperacao || mestre) && <div className="admin-nav-section-title">Operacao</div>}
+            {mestre && (
+              <Link href="/admin/doacoes" className={navClass(pathname, "/admin/doacoes")} onClick={(event) => handleMobileNav(event, "/admin/doacoes")}>
+                <NavLabel icon="doacoes">Doações</NavLabel>
+              </Link>
+            )}
             {pode("logs") && (
               <Link href="/admin/alertas" className={navClass(pathname, "/admin/alertas")} onClick={(event) => handleMobileNav(event, "/admin/alertas")}>
                 <NavLabel icon="logs">Central de Alertas</NavLabel>
