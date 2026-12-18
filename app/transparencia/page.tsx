@@ -1,5 +1,6 @@
 // app/transparencia/page.tsx
 
+import { statusConvenioExibido, dataHojeSaoPaulo } from "@/lib/transparencia/statusConvenio";
 import { getDownloadUrl, isValidFileUrl } from "@/lib/storage";
 import { resolveEditalDownloadUrl } from "@/lib/editais/download";
 import {
@@ -809,6 +810,7 @@ export default async function TransparenciaPage() {
 
   const blocos = error ? [] : (data ?? []);
   const convenios = conveniosError ? [] : ((conveniosData ?? []) as TransparenciaConvenio[]);
+  const hoje = dataHojeSaoPaulo();
   const contratacoes = contratacoesError ? [] : ((contratacoesData ?? []) as TransparenciaEdital[]);
   const prestacoes = prestacoesError
     ? []
@@ -1056,6 +1058,7 @@ export default async function TransparenciaPage() {
                 ) : (
                   <div style={{ display: "grid", gap: 20 }}>
                     {convenios.map((item) => {
+                      const statusExibido = statusConvenioExibido(item, hoje);
                       const aditivos = parseLinkArray(item.aditivos);
                       const extras = parseLinkArray(item.documentos_extras);
 
@@ -1087,9 +1090,9 @@ export default async function TransparenciaPage() {
                             </p>
                           )}
 
-                          {safeText(item.status) && (
+                          {safeText(statusExibido) && (
                             <p>
-                              <strong>Status:</strong> {item.status}
+                              <strong>Status:</strong> {statusExibido}
                             </p>
                           )}
 
@@ -1589,6 +1592,7 @@ export default async function TransparenciaPage() {
             <div className="cards__grid" style={{ marginTop: 16 }}>
               {prestacoesAgrupadas.map((grupo) => {
                 const convenio = grupo.convenio;
+                const statusExibido = statusConvenioExibido(convenio, hoje);
                 const fasesOrdenadas = ordenarFases(Object.keys(grupo.fases));
 
                 return (
@@ -1632,9 +1636,9 @@ export default async function TransparenciaPage() {
                             </span>
                           )}
 
-                          {safeText(convenio.status) && (
-                            <span style={getStatusBadgeStyle(convenio.status)}>
-                              {convenio.status}
+                          {safeText(statusExibido) && (
+                            <span style={getStatusBadgeStyle(statusExibido)}>
+                              {statusExibido}
                             </span>
                           )}
 
