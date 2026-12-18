@@ -164,6 +164,14 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
                 Transparência
               </a>
               <a
+                href="/doe"
+                className={navLinkClass(pathname, "/doe")}
+                aria-current={pathname.startsWith("/doe") ? "page" : undefined}
+                onClick={() => setMenuOpen(false)}
+              >
+                Doações
+              </a>
+              <a
                 href="/contato"
                 className={navLinkClass(pathname, "/contato")}
                 aria-current={
