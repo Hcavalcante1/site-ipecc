@@ -1,10 +1,52 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { CNPJ_IPECC_PIX } from "@/lib/doacoes/pixCaixa";
 import styles from "./doe.module.css";
 
-export default function PixCaixa({ pix }: { pix: { chave: string; copiaCola: string; qr: string | null } | null }) {
+type PixPublico = { chave: string; copiaCola: string; qr: string | null };
+
+function pixValido(value: unknown): value is PixPublico {
+  if (!value || typeof value !== "object") return false;
+  const pix = value as Partial<PixPublico>;
+  return pix.chave === CNPJ_IPECC_PIX && typeof pix.copiaCola === "string" &&
+    pix.copiaCola.length > 0 && (pix.qr === null ||
+      (typeof pix.qr === "string" && pix.qr.startsWith("data:image/png;base64,")));
+}
+
+export default function PixCaixa({ pix: pixInicial }: { pix: PixPublico | null }) {
+  const [pixConsultado, setPixConsultado] = useState<PixPublico | null>(null);
+  const [situacao, setSituacao] = useState<"carregando" | "indisponivel" | "erro">("carregando");
+  const [tentativa, setTentativa] = useState(0);
   const [mensagem, setMensagem] = useState("");
+  const pix = pixInicial ?? pixConsultado;
+
+  useEffect(() => {
+    if (pixInicial) return;
+    const controle = new AbortController();
+    async function consultar() {
+      try {
+        const resposta = await fetch("/api/doacoes/pix-caixa", {
+          cache: "no-store", signal: controle.signal,
+        });
+        if (!resposta.ok) throw new Error("Consulta indisponível");
+        const dados = await resposta.json();
+        if (controle.signal.aborted) return;
+        if (dados.pix === null) {
+          setSituacao("indisponivel");
+        } else if (pixValido(dados.pix)) {
+          setPixConsultado(dados.pix);
+        } else {
+          setSituacao("erro");
+        }
+      } catch {
+        if (!controle.signal.aborted) setSituacao("erro");
+      }
+    }
+    void consultar();
+    return () => controle.abort();
+  }, [pixInicial, tentativa]);
+
   async function copiar() {
     if (!pix) return;
     try {
@@ -14,11 +56,11 @@ export default function PixCaixa({ pix }: { pix: { chave: string; copiaCola: str
       setMensagem("Selecione e copie o código no campo abaixo.");
     }
   }
+
   return <section className={styles.section} id="pix-caixa">
     <p className={styles.kicker}>CAIXA · Pix institucional</p>
     <h2>Contribua por Pix</h2>
     {pix ? <div className={styles.pixCard}>
-      {/* Imagem gerada localmente a partir do BR Code institucional. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {pix.qr && <img src={pix.qr} width={240} height={240} alt="QR Code Pix do IPECC" />}
       <div>
@@ -30,6 +72,11 @@ export default function PixCaixa({ pix }: { pix: { chave: string; copiaCola: str
         {mensagem.startsWith("Selecione") && <textarea readOnly value={pix.copiaCola} aria-label="Código Pix para copiar" />}
         <small>Contribuição livre ao Instituto. A confirmação é feita pela equipe no extrato da CAIXA.</small>
       </div>
-    </div> : <p>O Pix direto pela CAIXA estará disponível após a confirmação do cadastro da chave institucional.</p>}
+    </div> : situacao === "carregando" ? <p role="status">Consultando o Pix institucional…</p> : <>
+      <p role="status">{situacao === "erro" ? "Não foi possível consultar o Pix agora." : "O Pix direto pela CAIXA está indisponível no momento."}</p>
+      <button type="button" className={styles.primary} onClick={() => {
+        setSituacao("carregando"); setTentativa((n) => n + 1);
+      }}>Consultar novamente</button>
+    </>}
   </section>;
 }
