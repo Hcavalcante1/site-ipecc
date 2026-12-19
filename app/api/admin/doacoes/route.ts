@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireMestreSession } from "@/lib/auth/adminSession";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { diagnosticarPixCaixa } from "@/lib/doacoes/pixCaixaServidor";
 import { CNPJ_IPECC_PIX } from "@/lib/doacoes/pixCaixa";
 import { IMAGENS_DOACOES } from "@/lib/doacoes/modelo";
 import { checkoutDisponivel, UUID_DOACAO } from "@/lib/doacoes/servidor";
@@ -13,17 +14,18 @@ export async function GET() {
   if (auth.ok === false) return NextResponse.json({ error: auth.message }, { status: auth.status });
   try {
     const db = getSupabaseAdmin();
-    const [c, t, p, l, i, pix] = await Promise.all([
+    const [c, t, p, l, i, pix, diagnostico] = await Promise.all([
       db.from("ipecc_campanhas_doacao").select("*").order("ordem"),
       db.rpc("ipecc_doacao_totais"),
       db.from("ipecc_doacao_pagamentos").select("*,ipecc_doacao_intencoes(campanha_id,frequencia,email)").order("updated_at", { ascending: false }).limit(100),
       db.from("ipecc_doacao_contatos").select("*").order("created_at", { ascending: false }).limit(100),
       db.from("ipecc_doacao_intencoes").select("id,campanha_id,frequencia,status,created_at").eq("frequencia", "mensal").order("created_at", { ascending: false }).limit(100),
       db.from("ipecc_pix_caixa").select("chave,ativo,confirmado_em").eq("id", "caixa").single(),
+      diagnosticarPixCaixa(),
     ]);
     if ([c,t,p,l,i,pix].some((r) => r.error)) throw new Error("Falha no banco");
     return NextResponse.json({ campanhas: c.data, totais: t.data, pagamentos: p.data,
-      contatos: l.data, recorrencias: i.data, pix: pix.data, habilitadas: checkoutDisponivel() });
+      contatos: l.data, recorrencias: i.data, pix: pix.data, diagnosticoPix: diagnostico.motivo, habilitadas: checkoutDisponivel() });
   } catch {
     return NextResponse.json({ error: "Não foi possível carregar. Confira a instalação do módulo no banco." }, { status: 503 });
   }

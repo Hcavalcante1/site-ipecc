@@ -4,26 +4,34 @@ import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { CNPJ_IPECC_PIX, gerarPixCaixa } from "./pixCaixa";
 import { PIX_CAIXA_QR_PNG, PIX_CAIXA_QR_SHA256 } from "./pixCaixaQr";
 
-export async function obterPixCaixaPublico(): Promise<{
-  chave: string; copiaCola: string; qr: string | null;
-} | null> {
+type PixPublico = { chave: string; copiaCola: string; qr: string | null };
+type DiagnosticoPix = {
+  pix: PixPublico | null;
+  motivo: "disponivel" | "sem_qr" | "sem_registro" | "desativado" | "sem_confirmacao" | "chave_divergente" | "consulta_indisponivel" | "configuracao_servidor";
+};
+
+export async function diagnosticarPixCaixa(): Promise<DiagnosticoPix> {
   try {
-    const { data, error } = await getSupabaseAdmin().from("ipecc_pix_caixa")
+    let db;
+    try { db = getSupabaseAdmin(); }
+    catch { return { pix: null, motivo: "configuracao_servidor" }; }
+    const { data, error } = await db.from("ipecc_pix_caixa")
       .select("chave,ativo,confirmado_em").eq("id", "caixa").maybeSingle();
-    if (error) {
-      console.error("[pix-caixa] Falha na consulta da configuração.");
-      return null;
-    }
-    if (!data?.ativo || !data.confirmado_em || data.chave !== CNPJ_IPECC_PIX) return null;
+    if (error) return { pix: null, motivo: "consulta_indisponivel" };
+    if (!data) return { pix: null, motivo: "sem_registro" };
+    if (!data.ativo) return { pix: null, motivo: "desativado" };
+    if (!data.confirmado_em) return { pix: null, motivo: "sem_confirmacao" };
+    if (data.chave !== CNPJ_IPECC_PIX) return { pix: null, motivo: "chave_divergente" };
 
     const copiaCola = gerarPixCaixa();
-    // Nunca exibir um QR desatualizado se o código Pix mudar.
     const hash = createHash("sha256").update(copiaCola).digest("hex");
     const qr = hash === PIX_CAIXA_QR_SHA256 ? PIX_CAIXA_QR_PNG : null;
-    if (!qr) console.error("[pix-caixa] QR precisa ser atualizado para o código vigente.");
-    return { chave: CNPJ_IPECC_PIX, copiaCola, qr };
+    return { pix: { chave: CNPJ_IPECC_PIX, copiaCola, qr }, motivo: qr ? "disponivel" : "sem_qr" };
   } catch {
-    console.error("[pix-caixa] Falha ao carregar configuração.");
-    return null;
+    return { pix: null, motivo: "consulta_indisponivel" };
   }
+}
+
+export async function obterPixCaixaPublico(): Promise<PixPublico | null> {
+  return (await diagnosticarPixCaixa()).pix;
 }

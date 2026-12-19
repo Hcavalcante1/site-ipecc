@@ -8,7 +8,18 @@ import styles from "./painel.module.css";
 type Pagamento = { id: string; valor_centavos: number; status: string; aprovado_em: string | null; ipecc_doacao_intencoes: { campanha_id: string; frequencia: string; email: string } | null };
 type Contato = { id: string; tipo: string; nome: string; email: string; mensagem: string; atendido: boolean; created_at: string };
 type Recorrencia = { id: string; campanha_id: string; status: string; created_at: string };
-type Dados = { campanhas: Campanha[]; totais: { campanha_id: string; total_centavos: number }[]; pagamentos: Pagamento[]; contatos: Contato[]; recorrencias: Recorrencia[]; habilitadas: boolean; pix: { chave: string; ativo: boolean; confirmado_em: string | null } };
+type Dados = { diagnosticoPix?: string; campanhas: Campanha[]; totais: { campanha_id: string; total_centavos: number }[]; pagamentos: Pagamento[]; contatos: Contato[]; recorrencias: Recorrencia[]; habilitadas: boolean; pix: { chave: string; ativo: boolean; confirmado_em: string | null } };
+
+const mensagensPix: Record<string, string> = {
+  disponivel: "Consulta pública pronta, com QR Code e Copia e Cola.",
+  sem_qr: "Copia e Cola disponível. O QR precisa ser atualizado.",
+  sem_registro: "Cadastro Pix não encontrado neste ambiente.",
+  desativado: "Pix desativado na configuração.",
+  sem_confirmacao: "Confirmação do cadastro pendente.",
+  chave_divergente: "A chave cadastrada diverge do CNPJ institucional.",
+  consulta_indisponivel: "Falha na consulta ao banco. Verifique a conexão do servidor.",
+  configuracao_servidor: "Configuração de acesso ao Supabase ausente no servidor.",
+};
 
 const nova = (): Campanha => ({
   id: "", titulo: "", descricao: "", imagem: IMAGENS_DOACOES[0], meta_centavos: null,
@@ -102,7 +113,8 @@ export default function PainelDoacoes() {
       </div>
       <section className={styles.form} aria-label="Pix CAIXA">
         <h2>Pix CAIXA</h2>
-        <p>Chave CNPJ 05.965.225/0001-04 · {dados.pix.ativo ? "Ativo na página pública" : "Aguardando ativação"}</p>
+        <p>Chave CNPJ 05.965.225/0001-04 · {dados.pix.ativo ? "Ativo na configuração" : "Aguardando ativação"}</p>
+        <p role="status">Diagnóstico da página pública · {mensagensPix[dados.diagnosticoPix || ""] || "Indisponível nesta versão."}</p>
         <small>Cadastre a chave na CAIXA e confira se ela aponta para a conta do IPECC antes de ativar. O recebimento é conferido pelo extrato.</small>
         {dados.pix.ativo ? <button disabled={busy} onClick={() => { setPixConfirmado(false); void salvar({ acao: "pix_caixa", ativo: false }); }}>Desativar Pix</button> : <>
           <label className={styles.check}><input type="checkbox" checked={pixConfirmado} onChange={(e) => setPixConfirmado(e.target.checked)} /> Confirmo que a chave foi cadastrada na CAIXA e pertence ao IPECC.</label>
